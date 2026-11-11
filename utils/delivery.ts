@@ -1,3 +1,5 @@
+const SLACK_SHORTCUT_URL_PREFIX = "https://slack.com/shortcuts/";
+
 type DateParts = {
   year: number;
   month: number;
@@ -117,4 +119,30 @@ export function chunkItems<T>(items: T[], batchSize: number): T[][] {
   }
 
   return chunks;
+}
+
+/** SlackのリンクトリガーURLとして有効な形式かを判定する。 */
+export function isValidHealthCheckTriggerUrl(
+  url: string | undefined,
+): url is string {
+  return Boolean(url?.startsWith(SLACK_SHORTCUT_URL_PREFIX));
+}
+
+/** HTTP 429エラーオブジェクトから再試行までの待機時間（ミリ秒）を算出する。 */
+export function getRetryAfterMs(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null) {
+    return undefined;
+  }
+
+  const candidate = error as {
+    status?: unknown;
+    headers?: { get?: (name: string) => string | null };
+  };
+  if (candidate.status !== 429) {
+    return undefined;
+  }
+
+  const retryAfter = candidate.headers?.get?.("retry-after");
+  const seconds = retryAfter ? Number(retryAfter) : Number.NaN;
+  return Number.isFinite(seconds) ? Math.max(seconds, 1) * 1_000 : 1_000;
 }

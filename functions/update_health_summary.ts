@@ -1,5 +1,11 @@
 import { DefineFunction, Schema, SlackFunction } from "deno-slack-sdk/mod.ts";
-import { buildSubmissionCompletionBlocks } from "../blocks/submission_completion_blocks.ts";
+import {
+  buildSubmissionCompletionBlocks,
+  type DailyHealthLogItem,
+  filterAndSortWeeklyLogs,
+  shouldIncludeWeeklySummary,
+} from "../blocks/submission_completion_blocks.ts";
+import { fetchBulkDailyHealthLogs } from "../utils/fetch_bulk_daily_health_logs.ts";
 
 /**
  * Datastoreへの保存完了後に、体調サマリーをSlackメッセージへ反映するFunction
@@ -72,16 +78,38 @@ export default SlackFunction(
       week_start_date: inputs.week_start_date,
     }));
 
-    const submissionCompletionBlocks = await buildSubmissionCompletionBlocks(
-      {
-        lowMoodStatus: inputs.low_mood_status,
-        dayOfWeek: inputs.day_of_week,
-        medicationStatus: inputs.medication_status,
-        recordDate: inputs.record_date,
-        weekStartDate: inputs.week_start_date,
-        userId: inputs.user_id,
-      },
-      client,
+    const completionParams = {
+      lowMoodStatus: inputs.low_mood_status,
+      dayOfWeek: inputs.day_of_week,
+      medicationStatus: inputs.medication_status,
+      recordDate: inputs.record_date,
+      weekStartDate: inputs.week_start_date,
+      userId: inputs.user_id,
+    };
+
+    let dailyHealthLogs: DailyHealthLogItem[] = [];
+    if (shouldIncludeWeeklySummary(completionParams)) {
+      dailyHealthLogs = await fetchBulkDailyHealthLogs(
+        client,
+        inputs.user_id,
+        inputs.week_start_date,
+      );
+
+      const sortedLogs = filterAndSortWeeklyLogs(
+        dailyHealthLogs,
+        inputs.week_start_date,
+      );
+      console.log(JSON.stringify({
+        event: "weekly_health_logs_prepared",
+        week_start_date: inputs.week_start_date,
+        record_count: sortedLogs.length,
+        record_dates: sortedLogs.map((log) => log.record_date),
+      }));
+    }
+
+    const submissionCompletionBlocks = buildSubmissionCompletionBlocks(
+      completionParams,
+      dailyHealthLogs,
     );
 
     const updateResponse = await client.chat.update({

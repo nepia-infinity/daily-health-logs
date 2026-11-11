@@ -1,7 +1,8 @@
 import { DefineFunction, Schema, SlackFunction } from "deno-slack-sdk/mod.ts";
+import DailyHealthLogsDatastore, {
+  buildDailyHealthLogRecordId,
+} from "../datastores/daily_health_logs.ts";
 import { getConditionScore, getSleepScore } from "../utils/health_scores.ts";
-
-const DAILY_HEALTH_LOGS_DATASTORE = "daily_health_logs";
 
 export const SaveRawDataFunction = DefineFunction({
   callback_id: "save_raw_data",
@@ -109,11 +110,16 @@ export default SlackFunction(
       };
     }
 
-    // datastore検索用のUUIDを生成する （例）U0BC46H2U3C#2026-06-28
+    // datastore検索用の主キーを生成する （例）U0BC46H2U3C#2026-06-28
     // （例）slack datastore get --datastore daily_health_logs '{"id": "U0BC46H2U3C#2026-06-28"}'
-    const recordId = `${inputs.user_id}#${inputs.record_date}`;
-    const result = await client.apps.datastore.put({
-      datastore: DAILY_HEALTH_LOGS_DATASTORE,
+    const recordId = buildDailyHealthLogRecordId(
+      inputs.user_id,
+      inputs.record_date,
+    );
+    const result = await client.apps.datastore.put<
+      typeof DailyHealthLogsDatastore.definition
+    >({
+      datastore: DailyHealthLogsDatastore.name,
       item: {
         record_id: recordId,
         user_id: inputs.user_id,

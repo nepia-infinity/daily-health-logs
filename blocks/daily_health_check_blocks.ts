@@ -1,26 +1,90 @@
 import {
+  headerBlock,
+  mrkdwnSectionBlock,
+  plainText,
+} from "./block_kit_utils.ts";
+import {
   HEALTH_CHECK_ACTION_IDS,
+  HEALTH_CHECK_BUTTON_ACTION_IDS,
   type HealthCheckAnswers,
 } from "../utils/health_check_answers.ts";
 
-/**
- * Slack Block Kitを使ったラジオボタンを含むメッセージ内容を生成する一連の処理
- */
-function plainText(text: string) {
-  return {
-    type: "plain_text",
-    text,
-    emoji: true,
-  };
-}
+type HealthCheckQuestion = {
+  title: string;
+  blockId: string;
+  actionId: string;
+  answerKey: keyof HealthCheckAnswers;
+  options: Array<{ text: string; value: string }>;
+};
 
-function headerBlock(text: string) {
-  return {
-    type: "header",
-    text: plainText(text),
-    level: 2,
-  };
-}
+const HEALTH_CHECK_QUESTIONS: ReadonlyArray<HealthCheckQuestion> = [
+  {
+    title: "きちんと食事を取れていますか？",
+    blockId: "block_meal",
+    actionId: HEALTH_CHECK_ACTION_IDS.mealStatus,
+    answerKey: "mealStatus",
+    options: [
+      { text: "はい", value: "meal_yes" },
+      { text: "いいえ", value: "meal_no" },
+    ],
+  },
+  {
+    title: "きちんと眠れていますか？",
+    blockId: "block_sleep",
+    actionId: HEALTH_CHECK_ACTION_IDS.sleepStatus,
+    answerKey: "sleepStatus",
+    options: [
+      { text: "はい", value: "sleep_good" },
+      { text: "やや寝不足", value: "sleep_slight" },
+      { text: "あまり眠れていない", value: "sleep_poor" },
+      { text: "全く眠れていない", value: "sleep_none" },
+    ],
+  },
+  {
+    title: "体調はどうですか？",
+    blockId: "block_condition",
+    actionId: HEALTH_CHECK_ACTION_IDS.condition,
+    answerKey: "condition",
+    options: [
+      { text: "良好", value: "condition_excellent" },
+      { text: "まぁまぁ", value: "condition_good" },
+      { text: "あまり良くない", value: "condition_poor" },
+      { text: "悪い", value: "condition_bad" },
+    ],
+  },
+  {
+    title: "本日の就業スタイルは？",
+    blockId: "block_work_style",
+    actionId: HEALTH_CHECK_ACTION_IDS.workStyle,
+    answerKey: "workStyle",
+    options: [
+      { text: "出社", value: "work_office" },
+      { text: "在宅勤務", value: "work_remote" },
+      { text: "ハイブリッド", value: "work_hybrid" },
+      { text: "休み", value: "work_dayoff" },
+    ],
+  },
+  {
+    title: "服薬は忘れていませんか？",
+    blockId: "block_medication_status",
+    actionId: HEALTH_CHECK_ACTION_IDS.medicationStatus,
+    answerKey: "medicationStatus",
+    options: [
+      { text: "問題ありません", value: "medication_taken" },
+      { text: "忘れていたかも", value: "medication_not_taken" },
+    ],
+  },
+  {
+    title: "気分の落ち込みはありませんか？",
+    blockId: "block_low_mood_status",
+    actionId: HEALTH_CHECK_ACTION_IDS.lowMoodStatus,
+    answerKey: "lowMoodStatus",
+    options: [
+      { text: "問題ありません", value: "low_mood_absent" },
+      { text: "落ち込みがあります", value: "low_mood_present" },
+    ],
+  },
+];
 
 function actionButtonsBlock() {
   return {
@@ -30,25 +94,15 @@ function actionButtonsBlock() {
         type: "button",
         text: plainText("送信"),
         style: "primary",
-        action_id: "submit_survey",
+        action_id: HEALTH_CHECK_BUTTON_ACTION_IDS.submit,
       },
       {
         type: "button",
         text: plainText("キャンセル"),
         style: "danger",
-        action_id: "cancel_survey",
+        action_id: HEALTH_CHECK_BUTTON_ACTION_IDS.cancel,
       },
     ],
-  };
-}
-
-function validationMessageBlock(message: string) {
-  return {
-    type: "section",
-    text: {
-      type: "mrkdwn",
-      text: message,
-    },
   };
 }
 
@@ -58,12 +112,10 @@ function radioButtonsBlock(
   options: Array<{ text: string; value: string }>,
   selectedValue?: string,
 ) {
-  const slackOptions = options.map((option) => {
-    return {
-      text: plainText(option.text),
-      value: option.value,
-    };
-  });
+  const slackOptions = options.map((option) => ({
+    text: plainText(option.text),
+    value: option.value,
+  }));
   const initialOption = slackOptions.find((option) =>
     option.value === selectedValue
   );
@@ -82,97 +134,23 @@ function radioButtonsBlock(
   };
 }
 
-type HealthCheckQuestion = {
-  title: string;
-  blockId: string;
-  actionId: string;
-  answerKey: keyof HealthCheckAnswers;
-  options: Array<{ text: string; value: string }>;
-};
-
 export type HealthCheckBlockOptions = {
   answers?: Partial<HealthCheckAnswers>;
   validationMessage?: string;
 };
 
+/**
+ * Slack Block Kitを使ったラジオボタンを含む体調チェックフォームを生成する
+ */
 export function buildDailyHealthCheckBlocks(
   {
     answers = {},
     validationMessage,
   }: HealthCheckBlockOptions = {},
 ) {
-  const questions: HealthCheckQuestion[] = [
-    {
-      title: "きちんと食事を取れていますか？",
-      blockId: "block_meal",
-      actionId: HEALTH_CHECK_ACTION_IDS.mealStatus,
-      answerKey: "mealStatus",
-      options: [
-        { text: "はい", value: "meal_yes" },
-        { text: "いいえ", value: "meal_no" },
-      ],
-    },
-    {
-      title: "きちんと眠れていますか？",
-      blockId: "block_sleep",
-      actionId: HEALTH_CHECK_ACTION_IDS.sleepStatus,
-      answerKey: "sleepStatus",
-      options: [
-        { text: "はい", value: "sleep_good" },
-        { text: "やや寝不足", value: "sleep_slight" },
-        { text: "あまり眠れていない", value: "sleep_poor" },
-        { text: "全く眠れていない", value: "sleep_none" },
-      ],
-    },
-    {
-      title: "体調はどうですか？",
-      blockId: "block_condition",
-      actionId: HEALTH_CHECK_ACTION_IDS.condition,
-      answerKey: "condition",
-      options: [
-        { text: "良好", value: "condition_excellent" },
-        { text: "まぁまぁ", value: "condition_good" },
-        { text: "あまり良くない", value: "condition_poor" },
-        { text: "悪い", value: "condition_bad" },
-      ],
-    },
-    {
-      title: "本日の就業スタイルは？",
-      blockId: "block_work_style",
-      actionId: HEALTH_CHECK_ACTION_IDS.workStyle,
-      answerKey: "workStyle",
-      options: [
-        { text: "出社", value: "work_office" },
-        { text: "在宅勤務", value: "work_remote" },
-        { text: "ハイブリッド", value: "work_hybrid" },
-        { text: "休み", value: "work_dayoff" },
-      ],
-    },
-    {
-      title: "服薬は忘れていませんか？",
-      blockId: "block_medication_status",
-      actionId: HEALTH_CHECK_ACTION_IDS.medicationStatus,
-      answerKey: "medicationStatus",
-      options: [
-        { text: "問題ありません", value: "medication_taken" },
-        { text: "忘れていたかも", value: "medication_not_taken" },
-      ],
-    },
-    {
-      title: "気分の落ち込みはありませんか？",
-      blockId: "block_low_mood_status",
-      actionId: HEALTH_CHECK_ACTION_IDS.lowMoodStatus,
-      answerKey: "lowMoodStatus",
-      options: [
-        { text: "問題ありません", value: "low_mood_absent" },
-        { text: "落ち込みがあります", value: "low_mood_present" },
-      ],
-    },
-  ];
-
   const blocks = [];
 
-  for (const question of questions) {
+  for (const question of HEALTH_CHECK_QUESTIONS) {
     blocks.push(headerBlock(question.title));
     blocks.push(
       radioButtonsBlock(
@@ -187,7 +165,7 @@ export function buildDailyHealthCheckBlocks(
   blocks.push(actionButtonsBlock());
 
   if (validationMessage) {
-    blocks.push(validationMessageBlock(validationMessage));
+    blocks.push(mrkdwnSectionBlock(validationMessage));
   }
 
   return blocks;

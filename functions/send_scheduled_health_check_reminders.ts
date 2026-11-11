@@ -9,7 +9,11 @@ import {
 } from "../config/delivery.ts";
 import SlackUserProfilesDatastore from "../datastores/slack_user_profiles.ts";
 import { DateUtils } from "../utils/date_utils.ts";
-import { chunkItems } from "../utils/delivery.ts";
+import {
+  chunkItems,
+  getRetryAfterMs,
+  isValidHealthCheckTriggerUrl,
+} from "../utils/delivery.ts";
 
 type SlackUserProfile = {
   slack_member_id: string;
@@ -33,24 +37,6 @@ type DeliveryResult =
 
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
-
-function getRetryAfterMs(error: unknown): number | undefined {
-  if (typeof error !== "object" || error === null) {
-    return undefined;
-  }
-
-  const candidate = error as {
-    status?: unknown;
-    headers?: { get?: (name: string) => string | null };
-  };
-  if (candidate.status !== 429) {
-    return undefined;
-  }
-
-  const retryAfter = candidate.headers?.get?.("retry-after");
-  const seconds = retryAfter ? Number(retryAfter) : Number.NaN;
-  return Number.isFinite(seconds) ? Math.max(seconds, 1) * 1_000 : 1_000;
-}
 
 async function sendReminder(
   client: SlackAPIClient,
@@ -202,7 +188,7 @@ export default SlackFunction(
   SendScheduledHealthCheckRemindersFunction,
   async ({ client, env }) => {
     const triggerUrl = env.HEALTH_CHECK_TRIGGER_URL;
-    if (!triggerUrl?.startsWith("https://slack.com/shortcuts/")) {
+    if (!isValidHealthCheckTriggerUrl(triggerUrl)) {
       return {
         error:
           "HEALTH_CHECK_TRIGGER_URLに体調チェック用リンクトリガーURLを設定してください。（本番環境では、環境変数の登録が必要です。）",

@@ -1,3 +1,5 @@
+import { DELIVERY_TIME_ZONE } from "../config/delivery.ts";
+
 /**
  * 日付操作に関するユーティリティクラス
  */
@@ -7,7 +9,7 @@ export class DateUtils {
   /**
    * @param timeZone タイムゾーン文字列 (例: "Asia/Tokyo", "America/Los_Angeles")
    */
-  constructor(timeZone: string = "Asia/Tokyo") {
+  constructor(timeZone: string = DELIVERY_TIME_ZONE) {
     this.timeZone = timeZone;
   }
 

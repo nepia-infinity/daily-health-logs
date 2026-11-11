@@ -1,4 +1,5 @@
 import { DefineFunction, Schema, SlackFunction } from "deno-slack-sdk/mod.ts";
+import { mrkdwnSectionBlock } from "../blocks/block_kit_utils.ts";
 import { buildDailyHealthCheckBlocks } from "../blocks/daily_health_check_blocks.ts";
 import { submissionProgressBlocks } from "../blocks/submission_progress_blocks.ts";
 import { DateUtils } from "../utils/date_utils.ts";
@@ -7,6 +8,7 @@ import {
   getHealthCheckAnswers,
   getMissingHealthCheckAnswerLabels,
   HEALTH_CHECK_ACTION_IDS,
+  HEALTH_CHECK_BUTTON_ACTION_IDS,
 } from "../utils/health_check_answers.ts";
 
 /**
@@ -123,14 +125,9 @@ export default SlackFunction(
   },
 ).addBlockActionsHandler(
   [
-    HEALTH_CHECK_ACTION_IDS.mealStatus,
-    HEALTH_CHECK_ACTION_IDS.sleepStatus,
-    HEALTH_CHECK_ACTION_IDS.condition,
-    HEALTH_CHECK_ACTION_IDS.workStyle,
-    HEALTH_CHECK_ACTION_IDS.medicationStatus,
-    HEALTH_CHECK_ACTION_IDS.lowMoodStatus,
-    "submit_survey",
-    "cancel_survey",
+    ...Object.values(HEALTH_CHECK_ACTION_IDS),
+    HEALTH_CHECK_BUTTON_ACTION_IDS.submit,
+    HEALTH_CHECK_BUTTON_ACTION_IDS.cancel,
   ],
   async ({ action, body, client }) => {
     console.log(JSON.stringify({
@@ -147,19 +144,13 @@ export default SlackFunction(
       };
     }
 
-    if (action.action_id === "cancel_survey") {
+    if (action.action_id === HEALTH_CHECK_BUTTON_ACTION_IDS.cancel) {
       const updateResponse = await client.chat.update({
         channel: channelId,
         ts: messageTs,
         text: "体調チェックをキャンセルしました。",
         blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: ":warning: 体調チェックをキャンセルしました。",
-            },
-          },
+          mrkdwnSectionBlock(":warning: 体調チェックをキャンセルしました。"),
         ],
       });
 
@@ -174,7 +165,7 @@ export default SlackFunction(
       };
     }
 
-    if (action.action_id === "submit_survey") {
+    if (action.action_id === HEALTH_CHECK_BUTTON_ACTION_IDS.submit) {
       // ラジオボタン押下内容を取得し、全項目が回答済みか確認する
       const values = body.state?.values ?? {};
       const answers = getHealthCheckAnswers(values);

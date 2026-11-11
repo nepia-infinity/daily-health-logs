@@ -1,6 +1,10 @@
 import { DefineFunction, Schema, SlackFunction } from "deno-slack-sdk/mod.ts";
 import SlackUserProfilesDatastore from "../datastores/slack_user_profiles.ts";
-import { getNextSurveyEnabled } from "../utils/survey_subscription.ts";
+import {
+  getNextSurveyEnabled,
+  getSubscriptionConfirmationText,
+  resolveScreenName,
+} from "../utils/survey_subscription.ts";
 
 export const ManageSurveySubscriptionFunction = DefineFunction({
   callback_id: "manage_survey_subscription",
@@ -62,12 +66,7 @@ export default SlackFunction(
     const existing = existingResponse.item;
     const surveyEnabled = getNextSurveyEnabled(existing?.survey_enabled);
     const profile = userResponse.ok ? userResponse.user?.profile : undefined;
-    const screenName = profile?.display_name_normalized ||
-      profile?.display_name ||
-      profile?.real_name_normalized ||
-      profile?.real_name ||
-      existing?.screen_name ||
-      "Slack member";
+    const screenName = resolveScreenName(profile, existing?.screen_name);
 
     const updateResponse = await client.apps.datastore.update<
       typeof SlackUserProfilesDatastore.definition
@@ -89,12 +88,9 @@ export default SlackFunction(
       };
     }
 
-    const confirmationText = surveyEnabled
-      ? ":white_check_mark: 体調アンケートの定期配信を開始しました。"
-      : ":white_check_mark: 体調アンケートの定期配信を停止しました。";
     const confirmationResponse = await client.chat.postMessage({
       channel: dmChannelId,
-      text: confirmationText,
+      text: getSubscriptionConfirmationText(surveyEnabled),
     });
 
     if (!confirmationResponse.ok) {

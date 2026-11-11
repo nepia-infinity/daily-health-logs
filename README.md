@@ -240,6 +240,7 @@ slack deploy --force
 | `datastores/` | 健康記録とユーザープロフィールのDatastore定義 |
 | `functions/` | フォーム送信、保存、定期配信などの処理 |
 | `triggers/` | Link TriggerとScheduled Triggerの定義 |
+| `utils/` | 日付計算、回答解析、スコア変換、Datastore取得などの共通処理 |
 | `workflows/` | 各処理を組み合わせるWorkflow定義 |
 
 ## リソース

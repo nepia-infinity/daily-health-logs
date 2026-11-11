@@ -7,6 +7,11 @@ export const HEALTH_CHECK_ACTION_IDS = {
   lowMoodStatus: "action_low_mood_status",
 } as const;
 
+export const HEALTH_CHECK_BUTTON_ACTION_IDS = {
+  submit: "submit_survey",
+  cancel: "cancel_survey",
+} as const;
+
 const healthCheckAnswerKeys = [
   "mealStatus",
   "sleepStatus",

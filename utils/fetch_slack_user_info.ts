@@ -1,8 +1,9 @@
 import type { SlackAPIClient } from "deno-slack-sdk/types.ts";
+import { DELIVERY_TIME_ZONE } from "../config/delivery.ts";
 
 /**
  * Slack APIを使用してユーザーのタイムゾーン(tz)を取得する
- * 取得に失敗した場合はデフォルトで "Asia/Tokyo" を返す
+ * 取得に失敗した場合はデフォルトのタイムゾーンを返す
  */
 export async function fetchUserTimeZone(
   client: SlackAPIClient,
@@ -18,7 +19,7 @@ export async function fetchUserTimeZone(
       return response.user.tz;
     } else {
       console.warn(
-        `tzの取得に失敗しました。デフォルトの Asia/Tokyo を使用します。`,
+        `tzの取得に失敗しました。デフォルトの ${DELIVERY_TIME_ZONE} を使用します。`,
         response.error,
       );
     }
@@ -26,5 +27,5 @@ export async function fetchUserTimeZone(
     console.error("users.info API呼び出し中にエラーが発生しました:", error);
   }
 
-  return "Asia/Tokyo";
+  return DELIVERY_TIME_ZONE;
 }

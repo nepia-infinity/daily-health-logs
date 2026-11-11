@@ -1,6 +1,17 @@
 import { DefineDatastore, Schema } from "deno-slack-sdk/mod.ts";
 
 /**
+ * ユーザーIDと記録日（YYYY-MM-DD）から daily_health_logs の主キーを生成する
+ * 例: U123456#2026-06-22
+ */
+export function buildDailyHealthLogRecordId(
+  userId: string,
+  recordDate: string,
+): string {
+  return `${userId}#${recordDate}`;
+}
+
+/**
  * 日々の体調チェックログを保存するDatastore
  *
  * record_id は `${user_id}#${record_date}` の形式で保存する
