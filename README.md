@@ -23,7 +23,7 @@ Slackで毎日の体調を記録し、週単位で変化を振り返るための
 - [Deno](https://deno.land/)
 - [Git](https://git-scm.com/)
 - [Slack CLI](https://api.slack.com/automation/quickstart)
-- アプリをインストールできる[有料Slackワークスペース](https://slack.com/pricing)
+- [有料Slackワークスペース](https://slack.com/pricing)
 
 ## セットアップ
 
